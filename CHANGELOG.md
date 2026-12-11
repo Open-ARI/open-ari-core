@@ -14,7 +14,7 @@
 - Record Apple's published Reference Image design and the PCC signing-service
   identifier in the format evidence register. No Apple revision is supported.
 - Add the dependency review and a scoped RUSTSEC-2023-0071 exception.
-- Update serde_json to 1.0.154.
+- Update serde_json to 1.0.157 (RUSTSEC-2026-0649, RUSTSEC-2026-0650, RUSTSEC-2026-0659), and replace yanked serde 1.0.229 and ecdsa 0.17.0.
 
 - Name the CLI executable `openari` and its Rust package `openari-cli`.
 - Name the native library target `openari_ffi` to avoid Windows debug-symbol collisions.
