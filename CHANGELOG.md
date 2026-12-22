@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Add a Differential workflow that runs pps-lab/reference-image 0.3.0, pinned
+  with integrity hashes, on the published vectors and fails on any
+  disagreement in verdict or combined hash.
 - Verify HEIC Reference Images: find the `uri ` provenance item through `iinf`,
   read it through file-offset `iloc` extents, and report whether `iref` links
   it to the primary image. Marked `confirmed_on_real_files: false` until a

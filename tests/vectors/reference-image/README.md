@@ -21,7 +21,8 @@ as follows: `verified` should pass, `rejected` should fail, and
 | `duplicate-signature-box.jpg` | rejected: ambiguous evidence |
 | `expired-signer.jpg` | rejected: signer expired before development |
 
-The HEIC files follow the layout PPS Lab describes; OpenARI has not yet seen
+CI runs PPS Lab's verifier on these files and requires agreement; see
+`tests/differential`. The HEIC files follow the layout PPS Lab describes; OpenARI has not yet seen
 a real Apple HEIC, so they test container handling, not Apple conformance.
 
 Regenerate with

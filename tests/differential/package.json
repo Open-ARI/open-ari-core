@@ -1,0 +1,10 @@
+{
+  "name": "openari-differential",
+  "private": true,
+  "license": "Apache-2.0",
+  "description": "Runs pps-lab/reference-image against OpenARI's published conformance vectors.",
+  "type": "module",
+  "dependencies": {
+    "reference-image": "0.3.0"
+  }
+}

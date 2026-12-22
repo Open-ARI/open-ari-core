@@ -3,3 +3,4 @@
 /fuzz/artifacts/
 /fuzz/corpus/
 *.pdb
+node_modules/
