@@ -7,6 +7,13 @@ Status: implemented for the observed JPEG profile. Two policies exist.
 | `openari.offline/1` (default) | Structure, image integrity, composite signature, and the chain to a configured trust anchor pass; development time not after the supplied evaluation time | Reported as `unavailable`; the report's `limitations` say so |
 | `openari.strict/1` | Everything above plus a revocation check | No source exists, so the result is `indeterminate` with reason `revocation_unavailable` |
 
+Results from a profile not yet confirmed on real files (currently HEIC) can
+be `verified`, because a parsing error there can only make a genuine file fail
+to verify. Such reports set `profile.confirmed_on_real_files` to false and add
+a limitation. `reference_image_missing` reports a photo whose unsigned Apple
+MakerNote says it had a Reference Image that is no longer present; it is
+`indeterminate`, never evidence of forgery.
+
 The chain is evaluated at the signed development time, so an image stays
 verifiable after its signer certificate expires. Without a supplied evaluation
 time, a development time in the future cannot be detected; the CLI supplies the

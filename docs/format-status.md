@@ -1,7 +1,7 @@
 # Format status
 
-Last reviewed: 2026-12-22. Supported Apple ARI revision: **1.3, JPEG exports,
-observed profile**.
+Last reviewed: 2026-12-22. Supported Apple ARI revision: **1.3, observed
+profile**: JPEG exports (confirmed on a real file) and HEIC (unconfirmed).
 
 Apple has published a design description, user documentation, and a viewing
 API, but no file format specification, certificates, revocation list format,
@@ -108,7 +108,12 @@ Observed by PPS Lab and confirmed by OpenARI on the sample above:
    and a NUL, then `u16 sequence` (from 1) and `u16 total`. Concatenated in
    order, they give a 4-byte field (0 in all observed files) followed by the
    reference JPEG. The sample has 46 chunks and a 2705x2029 reference JPEG.
-   Apple's MakerNote tag 0x0063 is 8 in developed Reference Images.
+   Apple's MakerNote tag 0x0063 is 8 in developed Reference Images; OpenARI
+   reads it to report `reference_image_missing` when the data was stripped.
+   In a HEIC, the reference JPEG is instead a `uri ` item with item URI
+   `tag:apple.com,2025:photo:metadata:provenance:processedimage`, stored
+   without the 4-byte field and linked to the primary image by `cdsc`
+   (described by PPS Lab; OpenARI has no real HEIC sample).
 2. **Boxes.** The reference JPEG has three APP11 segments with JUMBF `uuid`
    boxes: a header (`3c32166f-…`) whose bytes 4 to 8 hold the format version
    1.3, timestamps (`1c4f261e-…`), and the signature box (`62030736-…`).
@@ -136,15 +141,15 @@ Observed by PPS Lab and confirmed by OpenARI on the sample above:
 | Requirement | Evidence | Status |
 | --- | --- | --- |
 | Version detection | Header box version 1.3 in all observed files | Observed; other versions fail closed |
-| Container placement | APP3 chunks in JPEG exports; a `uri ` item in HEIC | JPEG observed and implemented; HEIC observed by PPS Lab, not implemented |
+| Container placement | APP3 chunks in JPEG exports; a `uri ` item in HEIC | JPEG confirmed on a real file; HEIC implemented from PPS Lab's description, synthetic tests only |
 | Signed bytes | Three-part SHA-512 tree with the signature excluded | Observed; two implementations agree on real data |
 | Composite verification | Draft-13, empty context, combined hash as pre-hash | Observed; matches Apple's PCC identifier `MLDSA87_RSA3072_PSS_SHA512_DR13` |
 | Trust | Three-certificate composite chain to "Apple Prove ML-DSA RSA Root CA G1" | Observed; root recovered from iOS, not published by Apple |
 | Capture bounds | Three signed Unix times | Values observed; meaning inferred from one sample |
 | Revocation | PPS Lab reports iOS checks a per-photo digest with an Apple service. Apple's write-up describes on-device lists | Not available offline; mechanism disputed |
-| HEIC | `uri ` item linked with `cdsc` | Not implemented; no sample |
+| HEIC | `uri ` item linked with `cdsc`, file-offset `iloc` extents | Implemented, unconfirmed; other construction methods fail closed |
 | DNG negative | Contents documented by Apple; layout unknown | Not implemented |
-| Conformance | One real JPEG sample, not redistributable yet; synthetic files signed with the IETF test key in CI | Partial |
+| Conformance | One real JPEG sample, not redistributable yet; ten published synthetic vectors (`tests/vectors/reference-image`) signed with the IETF test key | Partial |
 
 Each future finding must include a source URL or sample hash, retrieval date,
 revision, provenance, and confidence. Store no invented Apple version number,
@@ -182,7 +187,7 @@ files were found.
 | Apple format | Detect | Inspect payload | Verify | Trust | Revocation |
 | --- | --- | --- | --- | --- | --- |
 | 1.3, JPEG export (`apple-ari/jpeg-app3/spec-1.3`) | Yes | Yes | Yes | Pinned Apple Prove root | Unavailable |
-| 1.3, HEIC | No | Structure listing only | No | No | No |
+| 1.3, HEIC (`apple-ari/heic-item/spec-1.3`, unconfirmed) | Yes | Yes | Yes | Pinned Apple Prove root | Unavailable |
 | DNG negative | No | Structure listing only | No | No | No |
 | Other versions | Version reported | No | Fails closed (`unsupported_evidence`) | No | No |
 

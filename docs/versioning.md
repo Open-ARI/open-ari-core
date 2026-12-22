@@ -8,7 +8,8 @@ will use integers, OIDs, another discriminator, or several version fields.
 | --- | --- | --- |
 | OpenARI packages | `0.1.0-dev.0` | SemVer; document breaking pre-1.0 changes |
 | Apple ARI format | 1.3 (observed, JPEG) | Preserve actual on-wire identifier from the JUMBF header box |
-| ARI profile | `apple-ari/jpeg-app3/spec-1.3` | OpenARI's identifier; a new layout or version is a new profile |
+| ARI profiles | `apple-ari/jpeg-app3/spec-1.3`, `apple-ari/heic-item/spec-1.3` | OpenARI's identifiers; a new layout or version is a new profile |
+| Conformance vectors | Manifest schema 1 | Regenerating changes every file; review the manifest diff |
 | C ABI | Experimental 1 | Breaking layout/ownership changes require new symbols or ABI major |
 | Report schema | 2 | Breaking changes increment schema version; 1 was the pre-spec scaffold |
 | Structure report schema | 1 | Independent of the verification report; breaking changes increment it |
