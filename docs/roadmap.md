@@ -28,8 +28,9 @@ Milestones depend on evidence and review rather than launch dates.
 - Obtain redistributable real samples (JPEG and HEIC) and add them as fixtures
   with recorded provenance and rights.
 - Confirm HEIC handling on a real Apple HEIC and drop its unconfirmed label.
-- Differential testing against pps-lab/reference-image on every real sample
-  and on the published synthetic vectors.
+- Differential testing against pps-lab/reference-image on real samples. The
+  published synthetic vectors are checked against it in CI
+  (`tests/differential`).
 - Revocation: track Apple's mechanism; add a snapshot input when a source exists.
 - An independent security review before claiming production readiness.
 - A macOS 27 helper that records `PHReferenceImageInfo` results for fixture

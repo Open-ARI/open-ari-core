@@ -149,7 +149,7 @@ Observed by PPS Lab and confirmed by OpenARI on the sample above:
 | Revocation | PPS Lab reports iOS checks a per-photo digest with an Apple service. Apple's write-up describes on-device lists | Not available offline; mechanism disputed |
 | HEIC | `uri ` item linked with `cdsc`, file-offset `iloc` extents | Implemented, unconfirmed; other construction methods fail closed |
 | DNG negative | Contents documented by Apple; layout unknown | Not implemented |
-| Conformance | One real JPEG sample, not redistributable yet; ten published synthetic vectors (`tests/vectors/reference-image`) signed with the IETF test key | Partial |
+| Conformance | One real JPEG sample, not redistributable yet; ten published synthetic vectors (`tests/vectors/reference-image`) signed with the IETF test key, checked in CI against pps-lab/reference-image 0.3.0 | Partial |
 
 Each future finding must include a source URL or sample hash, retrieval date,
 revision, provenance, and confidence. Store no invented Apple version number,
