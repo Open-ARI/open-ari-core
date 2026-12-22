@@ -2,7 +2,8 @@ OpenARI third-party notices
 
 The Apache-2.0 license covers original project code and documentation.
 Dependencies retain their own licenses. Lockfiles identify exact dependency versions.
-No third-party image corpus, Apple code, or Apple trust material is bundled.
+No third-party image corpus or Apple code is bundled. One Apple certificate is
+bundled as a trust anchor; see below.
 Before distributing binaries or the built website, generate the dependency
 license inventory and include the required notices for all bundled components.
 This source-tree notice is not a completed binary-distribution inventory.
@@ -42,3 +43,18 @@ OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
 OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 The key in that file is a published test key, not Apple trust material.
+
+Apple Prove ML-DSA RSA Root CA G1
+
+crates/openari-core/anchors/apple-prove-ml-dsa-rsa-root-ca-g1.der is a public
+root certificate issued by Apple Inc. It is included unmodified as a trust
+anchor so that verification works offline. Provenance is recorded in
+crates/openari-core/anchors/README.md. Apple does not endorse OpenARI.
+
+Format research credit
+
+The Apple Reference Image JPEG profile follows the description published by
+the Privacy Preserving Systems Lab, University of Toronto, "Verifying Apple
+Reference Images" (2026-11-02), and was checked against their MIT-licensed
+verifier, pps-lab/reference-image-verifier-js. No code from that project is
+included; the trust anchor above was taken from its src/anchors.ts.

@@ -8,6 +8,7 @@ major or minor upgrade of a cryptographic dependency.
 | Crate | Used by | Purpose | License |
 | --- | --- | --- | --- |
 | `serde`, `serde_json` | core, CLI, FFI | Report serialization | MIT OR Apache-2.0 |
+| `openari-crypto`, `der`, `x509-cert` | core | Signature checks and certificate decoding for Reference Image verification | Apache-2.0 (project); Apache-2.0 OR MIT |
 | `clap` | CLI | Argument parsing | MIT OR Apache-2.0 |
 | `sha2` 0.10 | core, crypto | SHA-256 digests in structure reports; SHA-256 and SHA-512 in composite verification | MIT OR Apache-2.0 |
 | `ml-dsa` 0.1.1 | crypto | ML-DSA-87 verification (FIPS 204) | Apache-2.0 OR MIT |
@@ -20,8 +21,8 @@ dependencies are under MIT, Apache-2.0, BSD-2-Clause, BSD-3-Clause, Unicode-3.0,
 or Unlicense terms, each offered alone or as an option. Generate a full
 inventory before distributing binaries; see THIRD_PARTY_NOTICES.txt.
 
-`openari-core` does not depend on `openari-crypto`. Applications that only need
-inspection or structure listings do not build the signature libraries.
+`openari-core` depends on `openari-crypto` for verification. The RFC 3161
+module is not used by Reference Image verification yet.
 
 ## Cryptographic dependency review
 

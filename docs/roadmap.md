@@ -14,28 +14,25 @@ Milestones depend on evidence and review rather than launch dates.
 | M6: production release | Independent audit, release attestations, SBOMs, docs and support policy | Audit findings resolved or clearly scoped; release gates pass on advertised platforms |
 | M7: optional receipts/services | Local sidecar and operator-signed verification receipts | Separate protocol review, privacy model, key lifecycle, replay/expiry semantics |
 
-## Progress as of 2026-10-31
+## Progress as of 2026-12-22
 
 | Milestone | State |
 | --- | --- |
 | M0 | Complete |
-| M1 | In progress. Apple's design is documented; the format, keys, and revocation list are not. See [format status](format-status.md) |
-| M2 | Started. `openari structure` lists JPEG, TIFF/DNG, and ISOBMFF/HEIC structure with fuzzing. No ARI detection |
-| M3 | Started. `openari-crypto` implements composite ML-DSA-87 + RSA-3072-PSS (draft-13) against IETF vectors and RFC 3161 token verification with ECDSA P-256. Not connected to verification |
+| M1 | JPEG profile 1.3 resolved by observation and cross-checked against PPS Lab's verifier on a real file. HEIC, DNG negatives, and revocation remain open. See [format status](format-status.md) |
+| M2 | JPEG extraction, exact signed ranges, and limits are implemented and fuzzed. HEIC item extraction is not |
+| M3 | Offline verification implemented for JPEG 1.3 under `openari.offline/1`. Security review not done; revocation unavailable |
 
-## Work available while specifications are pending
+## Next work
 
-- Refine the threat model, input budgets, report schema, and version negotiation.
-- Extend the structure walkers (for example HEIF item locations) against their
-  public specifications without labeling generic parsing as ARI support.
-- Add certificate path validation for RFC 3161 signers under an explicit
-  trust policy. Token verification against a supplied certificate exists.
-- Build fixture tooling, native packaging, and upload examples.
-- Add a macOS 27 helper that records `PHReferenceImageInfo` results for
-  fixture manifests as an independent presence oracle, not a validity oracle.
-- Evaluate alternative crypto providers against the same test vectors; reserve
-  ARI compatibility claims for confirmed Apple profiles.
-- Define benchmark workloads and test the ABI from real language runtimes.
+- Obtain redistributable real samples (JPEG and HEIC) and add them as fixtures
+  with recorded provenance and rights.
+- HEIC: resolve the `uri ` provenance item through `iinf`, `iref`, and `iloc`.
+- Differential testing against pps-lab/reference-image on every sample.
+- Revocation: track Apple's mechanism; add a snapshot input when a source exists.
+- An independent security review before claiming production readiness.
+- A macOS 27 helper that records `PHReferenceImageInfo` results for fixture
+  manifests as an independent presence oracle.
 
 ## Repository plan
 

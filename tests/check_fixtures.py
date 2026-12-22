@@ -25,7 +25,7 @@ for case in manifest["cases"]:
         result = subprocess.run([str(binary), "verify", str(path)], capture_output=True, check=False)
     assert result.returncode == 3, result.stderr
     report = json.loads(result.stdout)
-    assert report["schema_version"] == 1
+    assert report["schema_version"] == 2
     assert report["policy_id"] == case["policy_id"]
     assert report["inspection"]["container_hint"] == case["expected"]["container_hint"]
     for key in ("decision", "reason"):
@@ -33,4 +33,4 @@ for case in manifest["cases"]:
     for key in ("structure", "image_integrity", "signature", "trust", "revocation"):
         assert report[key] == "not_checked"
     assert report["inspection"]["ari_version"] is None
-print(f"Validated {len(seen)} synthetic prefix cases; none authenticated.")
+print(f"Validated {len(seen)} synthetic prefix cases; none verified.")

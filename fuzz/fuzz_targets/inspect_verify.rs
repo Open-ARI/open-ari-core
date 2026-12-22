@@ -6,7 +6,7 @@ use openari_core::{Decision, Verifier};
 fuzz_target!(|data: &[u8]| {
     let verifier = Verifier::new(1024 * 1024);
     if let Ok(report) = verifier.verify(data) {
-        assert_eq!(report.decision, Decision::Indeterminate);
-        assert!(report.inspection.ari_version.is_none());
+        // Arbitrary input cannot carry a valid Apple signature.
+        assert_ne!(report.decision, Decision::Verified);
     }
 });
