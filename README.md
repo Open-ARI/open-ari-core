@@ -35,7 +35,15 @@ Limits:
   offline. Reports say `revocation: unavailable`.
 - **The signature covers the embedded reference image, not the photo people
   see.** Compare the two, or use `openari reference` to extract it.
-- HEIC files and undeveloped DNG negatives are not verified yet.
+- **HEIC support is unconfirmed on real files.** It follows PPS Lab's
+  description and is tested on synthetic files; reports mark it with
+  `confirmed_on_real_files: false`.
+- Undeveloped DNG negatives are not verified.
+
+When a photo's Apple MakerNote says it had a Reference Image but the signed
+data is gone, usually removed by a sharing app, the reason is
+`reference_image_missing`. Synthetic conformance vectors for other
+implementations are in [`tests/vectors/reference-image`](tests/vectors/reference-image/README.md).
 
 No security audit has occurred.
 

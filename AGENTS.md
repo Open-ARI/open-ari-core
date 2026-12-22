@@ -1,7 +1,7 @@
 # Contributor instructions
 
 - Read README.md and the relevant design documents before editing.
-- Support an Apple ARI revision only with conformance evidence: real files, and agreement with an independent implementation or an Apple specification. Label reverse-engineered profiles as observed.
+- Support an Apple ARI revision only with conformance evidence: real files, and agreement with an independent implementation or an Apple specification. Label reverse-engineered profiles as observed. A new container for an already confirmed signed object (such as HEIC carrying the confirmed reference JPEG) may verify before real-file confirmation only if a parsing error can cause rejection but not acceptance; mark it unconfirmed in reports until real files confirm it.
 - Unknown versions, layouts, and containers fail closed. Never treat missing evidence, including unchecked revocation, as success except where a named policy states it.
 - Keep Apple format, library, ABI, schema, policy, and trust-data versions separate.
 - Keep core verification deterministic and offline. Bound attacker-controlled work.

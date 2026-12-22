@@ -9,11 +9,14 @@
 //! file. It is an observed profile, not a documented one.
 //!
 //! A JPEG export carries a second, signed JPEG (the reference image) split
-//! across APP3 segments. Inside it, three APP11 segments hold JUMBF boxes:
+//! across APP3 segments; a HEIC carries it as a `uri ` item. Inside it, three
+//! APP11 segments hold JUMBF boxes:
 //! a header with the format version, signed timestamps, and the signature box.
 //! The signature covers the reference JPEG only, never the outer photo.
 
 pub(crate) mod chain;
+pub(crate) mod exif;
+pub(crate) mod heic;
 
 use der::{
     Decode, Encode, Sequence,
@@ -23,8 +26,9 @@ use sha2::{Digest, Sha512};
 
 /// On-wire format version this profile supports, from the JUMBF header box.
 pub const SUPPORTED_SPEC_VERSION: (u16, u16) = (1, 3);
-/// OpenARI's identifier for this profile. Not an Apple identifier.
-pub const PROFILE_ID: &str = "apple-ari/jpeg-app3/spec-1.3";
+/// OpenARI's profile identifiers. Not Apple identifiers.
+pub const PROFILE_JPEG: &str = "apple-ari/jpeg-app3/spec-1.3";
+pub const PROFILE_HEIC: &str = "apple-ari/heic-item/spec-1.3";
 
 const CHUNK_ID: &[u8] = b"tag:apple.com,2025:chunked_binary_metadata:\
 tag:apple.com,2025:photo:metadata:provenance:processedimage\0";
@@ -72,11 +76,44 @@ pub struct SignedRanges {
     pub content: (usize, usize),
 }
 
-/// Evidence extracted from a JPEG export. Nothing here is verified yet.
+/// Where the reference JPEG was carried.
+#[derive(Clone, Copy, Debug, Eq, PartialEq, serde::Serialize)]
+#[serde(rename_all = "snake_case")]
+pub enum CarrierKind {
+    /// APP3 chunks in a JPEG export.
+    JpegApp3,
+    /// A `uri ` item in a HEIC.
+    HeicItem,
+}
+
+impl CarrierKind {
+    pub fn profile_id(self) -> &'static str {
+        match self {
+            Self::JpegApp3 => PROFILE_JPEG,
+            Self::HeicItem => PROFILE_HEIC,
+        }
+    }
+
+    /// Whether OpenARI has checked this carrier on a real Apple file.
+    pub fn confirmed_on_real_files(self) -> bool {
+        matches!(self, Self::JpegApp3)
+    }
+}
+
+#[derive(Clone, Copy, Debug)]
+pub(crate) struct Carrier {
+    pub kind: CarrierKind,
+    /// APP3 chunks or item extents.
+    pub parts: usize,
+    /// HEIC only: whether a `cdsc` reference links the item to the primary image.
+    pub describes_primary: Option<bool>,
+}
+
+/// Evidence extracted from a photo file. Nothing here is verified yet.
 #[derive(Clone, Debug)]
 pub(crate) struct Evidence {
     pub reference_jpeg: Vec<u8>,
-    pub chunk_count: usize,
+    pub carrier: Carrier,
     pub spec_version: (u16, u16),
     pub signed_timestamps: Vec<u64>,
     pub development_time: Option<u32>,
@@ -224,8 +261,33 @@ struct SignatureParameters {
     certificates: Vec<der::Any>,
 }
 
+/// Finds the reference JPEG in a JPEG export or HEIC.
+fn reference_jpeg(input: &[u8]) -> Result<Option<(Vec<u8>, Carrier)>, Extraction> {
+    if input.starts_with(&[0xff, 0xd8]) {
+        jpeg_carrier(input)
+    } else if input.get(4..8) == Some(b"ftyp") {
+        heic::carrier(input)
+    } else {
+        Ok(None)
+    }
+}
+
+/// The Apple MakerNote Reference Image flag of the outer photo, if readable.
+pub(crate) fn outer_reference_flag(input: &[u8]) -> Option<u64> {
+    let tiff = if input.starts_with(&[0xff, 0xd8]) {
+        let segments = header_segments(input).ok()?;
+        let app1 = segments
+            .iter()
+            .find(|s| s.marker == 0xe1 && input[s.payload..s.end].starts_with(b"Exif\0\0"))?;
+        input[app1.payload + 6..app1.end].to_vec()
+    } else {
+        heic::exif_tiff(input)?
+    };
+    exif::reference_flag(&tiff)
+}
+
 /// Reassembles the reference JPEG from the outer file's APP3 chunks.
-fn reference_jpeg(input: &[u8]) -> Result<Option<(Vec<u8>, usize)>, Extraction> {
+fn jpeg_carrier(input: &[u8]) -> Result<Option<(Vec<u8>, Carrier)>, Extraction> {
     let segments = header_segments(input).map_err(Extraction::MalformedContainer)?;
     let mut chunks: Vec<(u16, u16, &[u8])> = Vec::new();
     for s in segments.iter().filter(|s| s.marker == 0xe3) {
@@ -267,7 +329,14 @@ fn reference_jpeg(input: &[u8]) -> Result<Option<(Vec<u8>, usize)>, Extraction> 
         None => Err(Extraction::Malformed(
             "provenance payload is too short".into(),
         )),
-        Some(0) => Ok(Some((joined.split_off(4), chunks.len()))),
+        Some(0) => Ok(Some((
+            joined.split_off(4),
+            Carrier {
+                kind: CarrierKind::JpegApp3,
+                parts: chunks.len(),
+                describes_primary: None,
+            },
+        ))),
         Some(other) => Err(Extraction::Unsupported(format!(
             "provenance payload leading field is {other}; only 0 has been observed"
         ))),
@@ -290,7 +359,7 @@ pub(crate) fn extract_reference_jpeg(input: &[u8]) -> Result<Option<Vec<u8>>, St
 /// Finds and parses Reference Image evidence. Performs hashing but no
 /// signature or trust checks.
 pub(crate) fn extract(input: &[u8]) -> Extraction {
-    let (jpeg, chunk_count) = match reference_jpeg(input) {
+    let (jpeg, carrier) = match reference_jpeg(input) {
         Ok(Some(found)) => found,
         Ok(None) => return Extraction::NotPresent,
         Err(e) => return e,
@@ -426,7 +495,7 @@ pub(crate) fn extract(input: &[u8]) -> Extraction {
 
     Extraction::Found(Box::new(Evidence {
         reference_jpeg: jpeg,
-        chunk_count,
+        carrier,
         spec_version,
         signed_timestamps,
         development_time,

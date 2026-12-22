@@ -2,6 +2,16 @@
 
 ## Unreleased
 
+- Verify HEIC Reference Images: find the `uri ` provenance item through `iinf`,
+  read it through file-offset `iloc` extents, and report whether `iref` links
+  it to the primary image. Marked `confirmed_on_real_files: false` until a
+  real Apple HEIC confirms the layout.
+- New reason `reference_image_missing` when Apple's MakerNote (0x0063 = 8)
+  shows a developed Reference Image whose signed data was removed. Reports
+  include `inspection.apple_reference_flag`, `evidence.carrier`, and
+  `evidence.describes_primary_item` (additive schema 2 fields).
+- Publish ten synthetic conformance vectors with expected results in
+  `tests/vectors/reference-image`.
 - Verify Apple Reference Image JPEG exports offline (format 1.3, observed
   profile): reassemble the embedded reference JPEG, recompute Apple's SHA-512
   hash tree, verify the composite ML-DSA-87 + RSA-3072-PSS signature, and

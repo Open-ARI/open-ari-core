@@ -2,8 +2,9 @@
 // Copyright 2026 ncdents, LLC.
 //! OpenARI inspection and offline verification of Apple Reference Images.
 //!
-//! One profile is supported: JPEG exports with format version 1.3, as
-//! observed on iPhone 18 Pro and iOS 27. Apple has not published a format
+//! Format version 1.3 is supported in JPEG exports, as observed on iPhone 18
+//! Pro and iOS 27, and in HEIC files, whose container layout is described by
+//! PPS Lab but not yet confirmed by OpenARI on a real file. Apple has not published a format
 //! specification; see `docs/format-status.md` for the evidence behind this
 //! profile. Revocation cannot be checked offline and is always reported as
 //! unavailable. A verified result covers the embedded reference JPEG only,
@@ -13,6 +14,7 @@
 pub mod ari;
 pub mod structure;
 
+pub use ari::CarrierKind;
 use ari::{
     Extraction, SignedRanges,
     chain::{self, CertificateSummary, ChainOutcome},
@@ -47,6 +49,10 @@ pub const LIMITATIONS: &[&str] = &[
     "The format profile is observed from iOS 27 files, not documented by Apple.",
     "Capture interval semantics are observed, not documented by Apple.",
 ];
+
+/// Added to HEIC results until the HEIC carrier is confirmed on a real file.
+pub const HEIC_LIMITATION: &str =
+    "HEIC container handling has been tested on synthetic files only, not on a real Apple HEIC.";
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq, Serialize)]
 #[serde(rename_all = "snake_case")]
@@ -85,12 +91,15 @@ pub enum Reason {
     /// All required checks passed under the policy.
     Verified,
     UnrecognizedContainer,
-    /// HEIC and other containers are not covered by the supported profile.
+    /// TIFF/DNG and other containers are not covered by a supported profile.
     ContainerNotSupported,
     /// The outer JPEG could not be walked far enough to look for evidence.
     MalformedContainer,
     /// No Reference Image data. This says nothing about whether the photo is genuine.
     NoReferenceImage,
+    /// Apple's MakerNote marks a developed Reference Image, but the signed
+    /// data is absent, usually because it was removed on export or sharing.
+    ReferenceImageMissing,
     /// Evidence uses a version or layout this engine does not support.
     UnsupportedEvidence,
     /// Evidence is present but malformed or ambiguous.
@@ -118,13 +127,18 @@ pub struct Inspection {
     pub input_bytes: usize,
     pub container_hint: ContainerHint,
     pub ari_version: Option<AriVersion>,
+    /// Apple MakerNote tag 0x0063 of the outer photo, if readable: 8 marks a
+    /// developed Reference Image. Unsigned; informational only.
+    pub apple_reference_flag: Option<u64>,
 }
 
 #[derive(Clone, Debug, Serialize)]
 pub struct Profile {
     pub id: &'static str,
-    /// `observed`: reverse-engineered and cross-checked, not documented by Apple.
+    /// `observed`: reverse-engineered, not documented by Apple.
     pub status: &'static str,
+    /// Whether OpenARI has checked this profile against a real Apple file.
+    pub confirmed_on_real_files: bool,
 }
 
 /// Capture time bounds signed by Apple. Field meaning is observed: the first two
@@ -142,7 +156,11 @@ pub struct Evidence {
     pub signed_object: &'static str,
     pub reference_jpeg_bytes: usize,
     pub reference_jpeg_sha256: String,
+    pub carrier: CarrierKind,
+    /// APP3 chunks (JPEG) or item extents (HEIC).
     pub chunk_count: usize,
+    /// HEIC only: whether the provenance item is linked to the primary image.
+    pub describes_primary_item: Option<bool>,
     pub signed_ranges: SignedRanges,
     pub combined_hash: String,
     pub signed_timestamps_unix: Vec<u64>,
@@ -196,7 +214,7 @@ pub fn capabilities() -> Capabilities {
                 ari::SUPPORTED_SPEC_VERSION.1
             ),
         }],
-        supported_containers: vec!["jpeg"],
+        supported_containers: vec!["jpeg", "heic"],
         policies: vec![POLICY_OFFLINE, POLICY_STRICT],
         cryptographic_verification: true,
         revocation_checking: false,
@@ -314,13 +332,11 @@ impl Verifier {
     pub fn inspect(&self, input: &[u8]) -> Result<Inspection, Error> {
         self.check_size(input)?;
         let container_hint = container_hint(input);
-        let ari_version = match container_hint {
-            ContainerHint::Jpeg => match ari::extract(input) {
-                Extraction::Found(e) => Some(AriVersion {
-                    identifier: format!("{}.{}", e.spec_version.0, e.spec_version.1),
-                }),
-                _ => None,
-            },
+        let carries = matches!(container_hint, ContainerHint::Jpeg | ContainerHint::Isobmff);
+        let ari_version = match carries.then(|| ari::extract(input)) {
+            Some(Extraction::Found(e)) => Some(AriVersion {
+                identifier: format!("{}.{}", e.spec_version.0, e.spec_version.1),
+            }),
             _ => None,
         };
         Ok(Inspection {
@@ -328,6 +344,7 @@ impl Verifier {
             input_bytes: input.len(),
             container_hint,
             ari_version,
+            apple_reference_flag: carries.then(|| ari::outer_reference_flag(input)).flatten(),
         })
     }
 
@@ -335,7 +352,10 @@ impl Verifier {
     /// without verifying it. `Ok(None)` means the file carries none.
     pub fn reference_jpeg(&self, input: &[u8]) -> Result<Option<Vec<u8>>, Error> {
         self.check_size(input)?;
-        if container_hint(input) != ContainerHint::Jpeg {
+        if !matches!(
+            container_hint(input),
+            ContainerHint::Jpeg | ContainerHint::Isobmff
+        ) {
             return Ok(None);
         }
         Ok(ari::extract_reference_jpeg(input).unwrap_or(None))
@@ -355,6 +375,7 @@ impl Verifier {
                 input_bytes: input.len(),
                 container_hint,
                 ari_version: None,
+                apple_reference_flag: None,
             },
             decision: Decision::Indeterminate,
             reason: Reason::UnrecognizedContainer,
@@ -370,11 +391,8 @@ impl Verifier {
             limitations: Vec::new(),
         };
         match container_hint {
-            ContainerHint::Jpeg => {}
-            ContainerHint::Isobmff => {
-                report.reason = Reason::ContainerNotSupported;
-                report.detail = Some("HEIC/HEIF Reference Images are not supported yet".into());
-                return Ok(report);
+            ContainerHint::Jpeg | ContainerHint::Isobmff => {
+                report.inspection.apple_reference_flag = ari::outer_reference_flag(input);
             }
             ContainerHint::Tiff => {
                 report.reason = Reason::ContainerNotSupported;
@@ -389,7 +407,16 @@ impl Verifier {
         let evidence = match ari::extract(input) {
             Extraction::Found(e) => e,
             Extraction::NotPresent => {
-                report.reason = Reason::NoReferenceImage;
+                if report.inspection.apple_reference_flag == Some(8) {
+                    report.reason = Reason::ReferenceImageMissing;
+                    report.detail = Some(
+                        "Apple's MakerNote marks a developed Reference Image (0x0063 = 8), but the signed \
+                         reference image is missing; it was likely removed on export or sharing"
+                            .into(),
+                    );
+                } else {
+                    report.reason = Reason::NoReferenceImage;
+                }
                 return Ok(report);
             }
             Extraction::MalformedContainer(d) => {
@@ -415,16 +442,28 @@ impl Verifier {
         report.inspection.ari_version = Some(AriVersion {
             identifier: format!("{}.{}", evidence.spec_version.0, evidence.spec_version.1),
         });
+        let carrier = evidence.carrier;
         report.profile = Some(Profile {
-            id: ari::PROFILE_ID,
+            id: carrier.kind.profile_id(),
             status: "observed",
+            confirmed_on_real_files: carrier.kind.confirmed_on_real_files(),
         });
         report.limitations = LIMITATIONS.to_vec();
+        if !carrier.kind.confirmed_on_real_files() {
+            report.limitations.push(HEIC_LIMITATION);
+        }
+        if carrier.describes_primary == Some(false) {
+            report
+                .limitations
+                .push("The provenance item is not linked to the HEIC's primary image.");
+        }
         let mut summary = Evidence {
             signed_object: "embedded_reference_jpeg",
             reference_jpeg_bytes: evidence.reference_jpeg.len(),
             reference_jpeg_sha256: chain::hex(&Sha256::digest(&evidence.reference_jpeg)),
-            chunk_count: evidence.chunk_count,
+            carrier: carrier.kind,
+            chunk_count: carrier.parts,
+            describes_primary_item: carrier.describes_primary,
             signed_ranges: evidence.ranges,
             combined_hash: chain::hex(&evidence.combined_hash),
             signed_timestamps_unix: evidence.signed_timestamps.clone(),

@@ -20,15 +20,16 @@ Milestones depend on evidence and review rather than launch dates.
 | --- | --- |
 | M0 | Complete |
 | M1 | JPEG profile 1.3 resolved by observation and cross-checked against PPS Lab's verifier on a real file. HEIC, DNG negatives, and revocation remain open. See [format status](format-status.md) |
-| M2 | JPEG extraction, exact signed ranges, and limits are implemented and fuzzed. HEIC item extraction is not |
+| M2 | JPEG and HEIC extraction, exact signed ranges, and limits are implemented and fuzzed; HEIC unconfirmed on real files |
 | M3 | Offline verification implemented for JPEG 1.3 under `openari.offline/1`. Security review not done; revocation unavailable |
 
 ## Next work
 
 - Obtain redistributable real samples (JPEG and HEIC) and add them as fixtures
   with recorded provenance and rights.
-- HEIC: resolve the `uri ` provenance item through `iinf`, `iref`, and `iloc`.
-- Differential testing against pps-lab/reference-image on every sample.
+- Confirm HEIC handling on a real Apple HEIC and drop its unconfirmed label.
+- Differential testing against pps-lab/reference-image on every real sample
+  and on the published synthetic vectors.
 - Revocation: track Apple's mechanism; add a snapshot input when a source exists.
 - An independent security review before claiming production readiness.
 - A macOS 27 helper that records `PHReferenceImageInfo` results for fixture
