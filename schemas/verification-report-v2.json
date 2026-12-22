@@ -1,0 +1,120 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://openari.org/schemas/verification-report-v2.json",
+  "title": "OpenARI verification report schema 2",
+  "description": "Offline verification of an Apple Reference Image. Only decision 'verified' means every check the named policy requires passed. Revocation is never checked offline. A verified result covers the embedded reference JPEG, not the outer photo. Consumers must treat unknown enum values as not verified.",
+  "type": "object",
+  "required": ["schema_version", "engine_version", "policy_id", "inspection", "decision", "reason", "detail", "profile", "structure", "image_integrity", "signature", "trust", "revocation", "capture_interval", "evidence", "limitations"],
+  "properties": {
+    "schema_version": { "const": 2 },
+    "engine_version": { "type": "string" },
+    "policy_id": { "enum": ["openari.offline/1", "openari.strict/1"] },
+    "decision": { "enum": ["verified", "rejected", "indeterminate"] },
+    "reason": {
+      "enum": [
+        "verified", "unrecognized_container", "container_not_supported", "malformed_container",
+        "no_reference_image", "unsupported_evidence", "malformed_evidence", "signature_invalid",
+        "certificate_chain_invalid", "unknown_trust_anchor", "certificate_not_valid_at_development",
+        "development_time_in_future", "revocation_unavailable"
+      ]
+    },
+    "detail": { "type": ["string", "null"], "description": "Human-readable; not an API." },
+    "profile": {
+      "oneOf": [
+        { "type": "null" },
+        {
+          "type": "object",
+          "required": ["id", "status"],
+          "properties": { "id": { "type": "string" }, "status": { "const": "observed" } }
+        }
+      ]
+    },
+    "structure": { "$ref": "#/$defs/check" },
+    "image_integrity": { "$ref": "#/$defs/check" },
+    "signature": { "$ref": "#/$defs/check" },
+    "trust": { "$ref": "#/$defs/check" },
+    "revocation": { "$ref": "#/$defs/check" },
+    "capture_interval": {
+      "oneOf": [
+        { "type": "null" },
+        {
+          "type": "object",
+          "required": ["lower_unix_seconds", "upper_unix_seconds", "basis"],
+          "properties": {
+            "lower_unix_seconds": { "type": "integer", "minimum": 0 },
+            "upper_unix_seconds": { "type": "integer", "minimum": 0 },
+            "basis": { "type": "string" }
+          }
+        }
+      ]
+    },
+    "evidence": {
+      "oneOf": [
+        { "type": "null" },
+        {
+          "type": "object",
+          "required": ["signed_object", "reference_jpeg_bytes", "reference_jpeg_sha256", "chunk_count", "signed_ranges", "combined_hash", "signed_timestamps_unix", "development_time_unix", "signer", "issuing_ca", "root"],
+          "properties": {
+            "signed_object": { "const": "embedded_reference_jpeg" },
+            "reference_jpeg_bytes": { "type": "integer", "minimum": 0 },
+            "reference_jpeg_sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+            "chunk_count": { "type": "integer", "minimum": 1 },
+            "signed_ranges": {
+              "type": "object",
+              "required": ["preamble", "signature_segment", "excluded", "content"],
+              "properties": {
+                "preamble": { "$ref": "#/$defs/range" },
+                "signature_segment": { "$ref": "#/$defs/range" },
+                "excluded": { "$ref": "#/$defs/range" },
+                "content": { "$ref": "#/$defs/range" }
+              }
+            },
+            "combined_hash": { "type": "string", "pattern": "^[0-9a-f]{128}$" },
+            "signed_timestamps_unix": { "type": "array", "items": { "type": "integer", "minimum": 0 } },
+            "development_time_unix": { "type": ["integer", "null"], "minimum": 0 },
+            "signer": { "$ref": "#/$defs/certificate" },
+            "issuing_ca": { "$ref": "#/$defs/certificate" },
+            "root": { "$ref": "#/$defs/certificate" }
+          }
+        }
+      ]
+    },
+    "limitations": { "type": "array", "items": { "type": "string" } },
+    "inspection": {
+      "type": "object",
+      "required": ["schema_version", "input_bytes", "container_hint", "ari_version"],
+      "properties": {
+        "schema_version": { "const": 2 },
+        "input_bytes": { "type": "integer", "minimum": 0 },
+        "container_hint": { "enum": ["jpeg", "tiff", "isobmff", "unknown"] },
+        "ari_version": {
+          "oneOf": [
+            { "type": "null" },
+            { "type": "object", "required": ["identifier"], "properties": { "identifier": { "type": "string" } } }
+          ]
+        }
+      }
+    }
+  },
+  "$defs": {
+    "check": { "enum": ["pass", "fail", "not_checked", "unavailable"] },
+    "range": { "type": "array", "items": { "type": "integer", "minimum": 0 }, "minItems": 2, "maxItems": 2 },
+    "certificate": {
+      "oneOf": [
+        { "type": "null" },
+        {
+          "type": "object",
+          "required": ["subject", "issuer", "serial", "not_before_unix", "not_after_unix", "sha256"],
+          "properties": {
+            "subject": { "type": "string" },
+            "issuer": { "type": "string" },
+            "serial": { "type": "string" },
+            "not_before_unix": { "type": "integer" },
+            "not_after_unix": { "type": "integer" },
+            "sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" }
+          }
+        }
+      ]
+    }
+  }
+}

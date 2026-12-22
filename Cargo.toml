@@ -19,6 +19,7 @@ publish = false
 
 [workspace.dependencies]
 openari-core = { path = "crates/openari-core" }
+openari-crypto = { path = "crates/openari-crypto" }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 clap = { version = "4", features = ["derive"] }

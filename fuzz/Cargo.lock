@@ -475,8 +475,11 @@ dependencies = [
 name = "openari-core"
 version = "0.1.0-dev.0"
 dependencies = [
+ "der 0.7.10",
+ "openari-crypto",
  "serde",
  "sha2 0.10.9",
+ "x509-cert",
 ]
 
 [[package]]
