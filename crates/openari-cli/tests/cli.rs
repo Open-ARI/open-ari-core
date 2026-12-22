@@ -31,7 +31,10 @@ fn capabilities_state_profile_and_limits() {
         report["supported_ari_versions"],
         serde_json::json!([{"identifier": "1.3"}])
     );
-    assert_eq!(report["supported_containers"], serde_json::json!(["jpeg"]));
+    assert_eq!(
+        report["supported_containers"],
+        serde_json::json!(["jpeg", "heic"])
+    );
 }
 
 #[test]

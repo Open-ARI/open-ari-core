@@ -4,114 +4,352 @@
   "title": "OpenARI verification report schema 2",
   "description": "Offline verification of an Apple Reference Image. Only decision 'verified' means every check the named policy requires passed. Revocation is never checked offline. A verified result covers the embedded reference JPEG, not the outer photo. Consumers must treat unknown enum values as not verified.",
   "type": "object",
-  "required": ["schema_version", "engine_version", "policy_id", "inspection", "decision", "reason", "detail", "profile", "structure", "image_integrity", "signature", "trust", "revocation", "capture_interval", "evidence", "limitations"],
+  "required": [
+    "schema_version",
+    "engine_version",
+    "policy_id",
+    "inspection",
+    "decision",
+    "reason",
+    "detail",
+    "profile",
+    "structure",
+    "image_integrity",
+    "signature",
+    "trust",
+    "revocation",
+    "capture_interval",
+    "evidence",
+    "limitations"
+  ],
   "properties": {
-    "schema_version": { "const": 2 },
-    "engine_version": { "type": "string" },
-    "policy_id": { "enum": ["openari.offline/1", "openari.strict/1"] },
-    "decision": { "enum": ["verified", "rejected", "indeterminate"] },
-    "reason": {
+    "schema_version": {
+      "const": 2
+    },
+    "engine_version": {
+      "type": "string"
+    },
+    "policy_id": {
       "enum": [
-        "verified", "unrecognized_container", "container_not_supported", "malformed_container",
-        "no_reference_image", "unsupported_evidence", "malformed_evidence", "signature_invalid",
-        "certificate_chain_invalid", "unknown_trust_anchor", "certificate_not_valid_at_development",
-        "development_time_in_future", "revocation_unavailable"
+        "openari.offline/1",
+        "openari.strict/1"
       ]
     },
-    "detail": { "type": ["string", "null"], "description": "Human-readable; not an API." },
+    "decision": {
+      "enum": [
+        "verified",
+        "rejected",
+        "indeterminate"
+      ]
+    },
+    "reason": {
+      "enum": [
+        "verified",
+        "unrecognized_container",
+        "container_not_supported",
+        "malformed_container",
+        "no_reference_image",
+        "reference_image_missing",
+        "unsupported_evidence",
+        "malformed_evidence",
+        "signature_invalid",
+        "certificate_chain_invalid",
+        "unknown_trust_anchor",
+        "certificate_not_valid_at_development",
+        "development_time_in_future",
+        "revocation_unavailable"
+      ]
+    },
+    "detail": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Human-readable; not an API."
+    },
     "profile": {
       "oneOf": [
-        { "type": "null" },
+        {
+          "type": "null"
+        },
         {
           "type": "object",
-          "required": ["id", "status"],
-          "properties": { "id": { "type": "string" }, "status": { "const": "observed" } }
+          "required": [
+            "id",
+            "status"
+          ],
+          "properties": {
+            "id": {
+              "type": "string"
+            },
+            "status": {
+              "const": "observed"
+            },
+            "confirmed_on_real_files": {
+              "type": "boolean"
+            }
+          }
         }
       ]
     },
-    "structure": { "$ref": "#/$defs/check" },
-    "image_integrity": { "$ref": "#/$defs/check" },
-    "signature": { "$ref": "#/$defs/check" },
-    "trust": { "$ref": "#/$defs/check" },
-    "revocation": { "$ref": "#/$defs/check" },
+    "structure": {
+      "$ref": "#/$defs/check"
+    },
+    "image_integrity": {
+      "$ref": "#/$defs/check"
+    },
+    "signature": {
+      "$ref": "#/$defs/check"
+    },
+    "trust": {
+      "$ref": "#/$defs/check"
+    },
+    "revocation": {
+      "$ref": "#/$defs/check"
+    },
     "capture_interval": {
       "oneOf": [
-        { "type": "null" },
+        {
+          "type": "null"
+        },
         {
           "type": "object",
-          "required": ["lower_unix_seconds", "upper_unix_seconds", "basis"],
+          "required": [
+            "lower_unix_seconds",
+            "upper_unix_seconds",
+            "basis"
+          ],
           "properties": {
-            "lower_unix_seconds": { "type": "integer", "minimum": 0 },
-            "upper_unix_seconds": { "type": "integer", "minimum": 0 },
-            "basis": { "type": "string" }
+            "lower_unix_seconds": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "upper_unix_seconds": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "basis": {
+              "type": "string"
+            }
           }
         }
       ]
     },
     "evidence": {
       "oneOf": [
-        { "type": "null" },
+        {
+          "type": "null"
+        },
         {
           "type": "object",
-          "required": ["signed_object", "reference_jpeg_bytes", "reference_jpeg_sha256", "chunk_count", "signed_ranges", "combined_hash", "signed_timestamps_unix", "development_time_unix", "signer", "issuing_ca", "root"],
+          "required": [
+            "signed_object",
+            "reference_jpeg_bytes",
+            "reference_jpeg_sha256",
+            "chunk_count",
+            "signed_ranges",
+            "combined_hash",
+            "signed_timestamps_unix",
+            "development_time_unix",
+            "signer",
+            "issuing_ca",
+            "root"
+          ],
           "properties": {
-            "signed_object": { "const": "embedded_reference_jpeg" },
-            "reference_jpeg_bytes": { "type": "integer", "minimum": 0 },
-            "reference_jpeg_sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
-            "chunk_count": { "type": "integer", "minimum": 1 },
+            "signed_object": {
+              "const": "embedded_reference_jpeg"
+            },
+            "reference_jpeg_bytes": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "reference_jpeg_sha256": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{64}$"
+            },
+            "chunk_count": {
+              "type": "integer",
+              "minimum": 1,
+              "description": "APP3 chunks (JPEG) or item extents (HEIC)"
+            },
             "signed_ranges": {
               "type": "object",
-              "required": ["preamble", "signature_segment", "excluded", "content"],
+              "required": [
+                "preamble",
+                "signature_segment",
+                "excluded",
+                "content"
+              ],
               "properties": {
-                "preamble": { "$ref": "#/$defs/range" },
-                "signature_segment": { "$ref": "#/$defs/range" },
-                "excluded": { "$ref": "#/$defs/range" },
-                "content": { "$ref": "#/$defs/range" }
+                "preamble": {
+                  "$ref": "#/$defs/range"
+                },
+                "signature_segment": {
+                  "$ref": "#/$defs/range"
+                },
+                "excluded": {
+                  "$ref": "#/$defs/range"
+                },
+                "content": {
+                  "$ref": "#/$defs/range"
+                }
               }
             },
-            "combined_hash": { "type": "string", "pattern": "^[0-9a-f]{128}$" },
-            "signed_timestamps_unix": { "type": "array", "items": { "type": "integer", "minimum": 0 } },
-            "development_time_unix": { "type": ["integer", "null"], "minimum": 0 },
-            "signer": { "$ref": "#/$defs/certificate" },
-            "issuing_ca": { "$ref": "#/$defs/certificate" },
-            "root": { "$ref": "#/$defs/certificate" }
+            "combined_hash": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{128}$"
+            },
+            "signed_timestamps_unix": {
+              "type": "array",
+              "items": {
+                "type": "integer",
+                "minimum": 0
+              }
+            },
+            "development_time_unix": {
+              "type": [
+                "integer",
+                "null"
+              ],
+              "minimum": 0
+            },
+            "signer": {
+              "$ref": "#/$defs/certificate"
+            },
+            "issuing_ca": {
+              "$ref": "#/$defs/certificate"
+            },
+            "root": {
+              "$ref": "#/$defs/certificate"
+            },
+            "carrier": {
+              "enum": [
+                "jpeg_app3",
+                "heic_item"
+              ]
+            },
+            "describes_primary_item": {
+              "type": [
+                "boolean",
+                "null"
+              ]
+            }
           }
         }
       ]
     },
-    "limitations": { "type": "array", "items": { "type": "string" } },
+    "limitations": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
     "inspection": {
       "type": "object",
-      "required": ["schema_version", "input_bytes", "container_hint", "ari_version"],
+      "required": [
+        "schema_version",
+        "input_bytes",
+        "container_hint",
+        "ari_version"
+      ],
       "properties": {
-        "schema_version": { "const": 2 },
-        "input_bytes": { "type": "integer", "minimum": 0 },
-        "container_hint": { "enum": ["jpeg", "tiff", "isobmff", "unknown"] },
+        "schema_version": {
+          "const": 2
+        },
+        "input_bytes": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "container_hint": {
+          "enum": [
+            "jpeg",
+            "tiff",
+            "isobmff",
+            "unknown"
+          ]
+        },
         "ari_version": {
           "oneOf": [
-            { "type": "null" },
-            { "type": "object", "required": ["identifier"], "properties": { "identifier": { "type": "string" } } }
+            {
+              "type": "null"
+            },
+            {
+              "type": "object",
+              "required": [
+                "identifier"
+              ],
+              "properties": {
+                "identifier": {
+                  "type": "string"
+                }
+              }
+            }
           ]
+        },
+        "apple_reference_flag": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 0,
+          "description": "Apple MakerNote tag 0x0063 of the outer photo; 8 marks a developed Reference Image. Unsigned."
         }
       }
     }
   },
   "$defs": {
-    "check": { "enum": ["pass", "fail", "not_checked", "unavailable"] },
-    "range": { "type": "array", "items": { "type": "integer", "minimum": 0 }, "minItems": 2, "maxItems": 2 },
+    "check": {
+      "enum": [
+        "pass",
+        "fail",
+        "not_checked",
+        "unavailable"
+      ]
+    },
+    "range": {
+      "type": "array",
+      "items": {
+        "type": "integer",
+        "minimum": 0
+      },
+      "minItems": 2,
+      "maxItems": 2
+    },
     "certificate": {
       "oneOf": [
-        { "type": "null" },
+        {
+          "type": "null"
+        },
         {
           "type": "object",
-          "required": ["subject", "issuer", "serial", "not_before_unix", "not_after_unix", "sha256"],
+          "required": [
+            "subject",
+            "issuer",
+            "serial",
+            "not_before_unix",
+            "not_after_unix",
+            "sha256"
+          ],
           "properties": {
-            "subject": { "type": "string" },
-            "issuer": { "type": "string" },
-            "serial": { "type": "string" },
-            "not_before_unix": { "type": "integer" },
-            "not_after_unix": { "type": "integer" },
-            "sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" }
+            "subject": {
+              "type": "string"
+            },
+            "issuer": {
+              "type": "string"
+            },
+            "serial": {
+              "type": "string"
+            },
+            "not_before_unix": {
+              "type": "integer"
+            },
+            "not_after_unix": {
+              "type": "integer"
+            },
+            "sha256": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{64}$"
+            }
           }
         }
       ]

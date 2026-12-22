@@ -6,6 +6,9 @@ verifies. Positive end-to-end coverage uses synthetic Reference Images built in
 the observed layout and signed with the IETF draft-13 test key
 (`crates/openari-core/tests/ari_synthetic.rs`).
 
+Published conformance vectors, including HEIC and stripped files, are in
+`tests/vectors/reference-image` with their own manifest.
+
 Real Apple files are not committed because redistribution rights have not been
 granted. `crates/openari-core/tests/ari_real.rs` checks them when
 `OPENARI_REAL_SAMPLES` points at a directory holding them, against values from
