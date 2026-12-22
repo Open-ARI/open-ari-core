@@ -1,19 +1,23 @@
 # Integrating image uploads
 
-Status: implementation plan. Current builds cannot approve ARI uploads.
+Status: offline verification of JPEG Reference Images works. Revocation is not
+checked, and only the embedded reference JPEG is signed.
 
 ## Intended integration
 
 Create a verifier once with explicit limits, policy, and immutable trust data.
 Pass immutable bounded bytes and evaluate the report. The future convenience
 method should accept only a complete verified decision under the requested policy.
-The current `Verifier::verify` returns an indeterminate report for every input.
-
 ```rust
-use openari_core::Verifier;
-let verifier = Verifier::default();
+use openari_core::{Decision, Verifier};
+let now = 1_798_000_000; // a trusted current time in Unix seconds
+let verifier = Verifier::default().with_evaluation_time(now);
 let report = verifier.verify(b"uploaded image bytes")?;
-// This scaffold cannot authenticate uploads. Do not interpret Ok as trusted.
+if report.decision == Decision::Verified {
+    // The embedded reference JPEG is Apple-signed. Revocation was not
+    // checked. Store report.evidence.reference_jpeg_sha256 with the upload
+    // and show the reference image, not only the outer photo.
+}
 # Ok::<(), openari_core::Error>(())
 ```
 

@@ -15,7 +15,9 @@ The current sizing call repeats evaluation; future expensive verification should
 use an opaque result handle with explicit destruction rather than verifying twice.
 
 An FFI OK code means a report was written. It never means authenticity was
-verified. Validate ABI and report versions, then evaluate the decision and policy.
+verified. ABI 1 now returns report schema 2, which can carry `"decision":"verified"`.
+The C entry point uses the default `openari.offline/1` policy with no
+evaluation time, so it cannot detect a development time in the future. Validate ABI and report versions, then evaluate the decision and policy.
 Unknown enums fail closed. Catching Rust unwinds does not validate caller pointers.
 
 | SDK | Intended implementation | Packaging questions |

@@ -1,6 +1,16 @@
 # Verification policy
 
-Status: design. The current policy always returns `indeterminate`.
+Status: implemented for the observed JPEG profile. Two policies exist.
+
+| Policy | `verified` requires | Revocation |
+| --- | --- | --- |
+| `openari.offline/1` (default) | Structure, image integrity, composite signature, and the chain to a configured trust anchor pass; development time not after the supplied evaluation time | Reported as `unavailable`; the report's `limitations` say so |
+| `openari.strict/1` | Everything above plus a revocation check | No source exists, so the result is `indeterminate` with reason `revocation_unavailable` |
+
+The chain is evaluated at the signed development time, so an image stays
+verifiable after its signer certificate expires. Without a supplied evaluation
+time, a development time in the future cannot be detected; the CLI supplies the
+system clock.
 
 ## Decision contract
 
@@ -13,11 +23,15 @@ Record independent outcomes for structure, signed-image integrity, composite
 signature, trust, capture-time evidence, and revocation. Attach stable reason
 codes; human-readable text is not an API. Unsupported algorithms and missing
 authoritative evidence remain indeterminate. Malformed supported evidence,
-signature mismatch, and authenticated revocation reject under the future policy.
+signature mismatch, invalid chains, and authenticated revocation reject.
+An internally valid chain to an unconfigured root is `indeterminate`
+(`unknown_trust_anchor`), so a future Apple root rotation does not read as forgery.
 
 Do not infer that absent ARI evidence means an image is fake. Do not infer a
 scene's truth, the photographer's identity, or an edited preview's authenticity
 from a verified reference image. Bind results to the exact reference bytes.
+The signature covers the embedded reference JPEG only; reports name it as the
+signed object and give its SHA-256.
 
 ## Required report context
 

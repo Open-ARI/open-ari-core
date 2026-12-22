@@ -1,11 +1,15 @@
 # Format status
 
-Last reviewed: 2026-10-31. Supported Apple ARI revisions: **none**.
+Last reviewed: 2026-12-22. Supported Apple ARI revision: **1.3, JPEG exports,
+observed profile**.
 
 Apple has published a design description, user documentation, and a viewing
-API. It has not published a file format specification, public keys or
-certificates, revocation list format, or test images. Those are the inputs a
-verifier needs, so `openari verify` still returns `indeterminate`.
+API, but no file format specification, certificates, revocation list format,
+or test images. On 2026-11-02 the Privacy Preserving Systems Lab (PPS Lab,
+University of Toronto) published a reverse-engineered description of the
+format and an MIT-licensed verifier. OpenARI implements the JPEG profile
+independently and agrees with that verifier on a real iPhone 18 Pro file.
+Revocation remains unavailable offline.
 
 Confidence labels: **documented** means stated by Apple. **Observed** means
 seen in Apple-published code or a third-party sample, not stated as a format
@@ -23,6 +27,9 @@ become normative because one source uses them.
 | [PhotoKit `PHReferenceImageInfo`](https://developer.apple.com/documentation/photos/phreferenceimageinfo) | 2026 | 2026-10-31 | Detection API accepts HEIC, JPEG, or DNG files (documented) |
 | [apple/security-pcc](https://github.com/apple/security-pcc), release "Private Cloud Compute 2026-10-23" | 2026-10-23 | 2026-10-31 | Signing-service algorithm identifier and API shape (observed) |
 | [draft-ietf-lamps-pq-composite-sigs-13](https://github.com/lamps-wg/draft-composite-sigs/tree/draft-ietf-lamps-pq-composite-sigs-13) | 2025-10-21 | 2026-10-31 | Composite ML-DSA construction, sizes, OIDs, test vectors |
+| [PPS Lab: Verifying Apple Reference Images](https://pps-lab.com/blog/verifying-apple-reference-image/) | 2026-11-02 | 2026-12-22 | Carrier, JUMBF boxes, hash tree, signature and certificate encoding (observed from iOS 27.0.1) |
+| [pps-lab/reference-image-verifier-js](https://github.com/pps-lab/reference-image-verifier-js) 0.3.0 | 2026-11-03 | 2026-12-22 | Independent implementation; source of the Apple Prove root certificate |
+| PPS Lab example image `IMG_0104.jpeg`, SHA-256 `284b52b1…945005` | 2026-11-03 capture | 2026-12-22 | Real iPhone 18 Pro, iOS 27.0.1 JPEG export; verified by both implementations |
 
 Secondary sources are listed under [Unconfirmed claims](#unconfirmed-claims).
 The apple/security-pcc material is under a restrictive Apple license. OpenARI
@@ -92,37 +99,71 @@ file, and `imageContainsReferenceImageData` reports whether Reference Image data
 is present. `photosReferenceImageViewer` presents Apple's viewer. Its completion
 returns `Result<PHAsset, Error>` and exposes no verification outcome.
 
+## Observed JPEG profile (format version 1.3)
+
+Observed by PPS Lab and confirmed by OpenARI on the sample above:
+
+1. **Carrier.** The outer JPEG holds APP3 segments whose payload starts with
+   `tag:apple.com,2025:chunked_binary_metadata:tag:apple.com,2025:photo:metadata:provenance:processedimage`
+   and a NUL, then `u16 sequence` (from 1) and `u16 total`. Concatenated in
+   order, they give a 4-byte field (0 in all observed files) followed by the
+   reference JPEG. The sample has 46 chunks and a 2705x2029 reference JPEG.
+   Apple's MakerNote tag 0x0063 is 8 in developed Reference Images.
+2. **Boxes.** The reference JPEG has three APP11 segments with JUMBF `uuid`
+   boxes: a header (`3c32166f-…`) whose bytes 4 to 8 hold the format version
+   1.3, timestamps (`1c4f261e-…`), and the signature box (`62030736-…`).
+3. **Signed bytes.** With the signature box's whole APP11 segment as S, and
+   the signature length field plus signature DER excluded from it:
+   `SHA-512(SHA-512(before S) || SHA-512(S minus excluded) || SHA-512(after S))`.
+   The certificates and development time are signed; only the signature is not.
+4. **Signature.** A DER `SEQUENCE { version {1,0}, OCTET STRING }` holding a
+   5011-byte composite `id-MLDSA87-RSA3072-PSS-SHA512` signature (OID
+   1.3.6.1.5.5.7.6.52, draft 13) over the 64-byte combined hash, used as the
+   pre-hash, with an empty context.
+5. **Certificates.** A DER `SEQUENCE { version {1,0}, algorithm, certificates }`
+   with the signer ("Apple Prove ML-DSA RSA Signer") and "Apple Prove ML-DSA
+   RSA Issuing CA 1 - G1". Both, and the root "Apple Prove ML-DSA RSA Root CA
+   G1", use the same composite algorithm. Apple has not published the root;
+   PPS Lab recovered it from the iOS 27.1 trust bundle.
+6. **Times.** The timestamps box holds three Unix times. In the sample they
+   are 13:23:38, 13:38:56, and 14:06:17 UTC on 2026-11-03; the third equals
+   the development time in the signature trailer. The photo's Exif capture
+   time, 14:36:24 at UTC+01:00 (13:36:24 UTC), falls between the first two. OpenARI reports the first two as
+   the capture interval, labeled as an observed interpretation.
+
 ## Evidence register
 
 | Requirement | Evidence | Status |
 | --- | --- | --- |
-| Version detection | None published | Unresolved |
-| Container placement | Signature embedded in the JPEG; HEIC, JPEG, and DNG files can carry the data; segment or box names unknown | Partly documented |
-| Signed bytes | Apple hashes the compressed JPEG, then embeds the signature. The exclusion rule for the signature bytes, the hash function, and any context string are unknown | Unresolved |
-| Composite verification | Scheme named by Apple. PCC source lists `MLDSA87_RSA3072_PSS_SHA512_DR13` and signs a pre-computed digest | Profile observed: draft-13 implemented in `openari-crypto`; Apple binding unresolved |
-| Signature size | 5011 bytes reported by a third-party teardown, equal to the draft-13 size (4627 + 384) | Observed (secondary) |
-| Trust | CA roles documented. Signing-service responses carry a leaf-first DER chain. No certificates published | Unresolved |
-| Capture bounds | RFC 3161, ECDSA P-256, SHA-256; substitution rules documented. Encoding inside the reference image unknown | Mechanism documented; encoding unresolved |
-| Revocation | Per photo and per sensor; GUID derived from the JPEG hash; on-device lists. List format, authentication, freshness, and GUID derivation unpublished | Mechanism documented; interoperability unresolved |
-| DNG negative | Contents documented; tags and encodings unknown | Partly documented |
-| Conformance | No redistributable positive files | Unavailable |
+| Version detection | Header box version 1.3 in all observed files | Observed; other versions fail closed |
+| Container placement | APP3 chunks in JPEG exports; a `uri ` item in HEIC | JPEG observed and implemented; HEIC observed by PPS Lab, not implemented |
+| Signed bytes | Three-part SHA-512 tree with the signature excluded | Observed; two implementations agree on real data |
+| Composite verification | Draft-13, empty context, combined hash as pre-hash | Observed; matches Apple's PCC identifier `MLDSA87_RSA3072_PSS_SHA512_DR13` |
+| Trust | Three-certificate composite chain to "Apple Prove ML-DSA RSA Root CA G1" | Observed; root recovered from iOS, not published by Apple |
+| Capture bounds | Three signed Unix times | Values observed; meaning inferred from one sample |
+| Revocation | PPS Lab reports iOS checks a per-photo digest with an Apple service. Apple's write-up describes on-device lists | Not available offline; mechanism disputed |
+| HEIC | `uri ` item linked with `cdsc` | Not implemented; no sample |
+| DNG negative | Contents documented by Apple; layout unknown | Not implemented |
+| Conformance | One real JPEG sample, not redistributable yet; synthetic files signed with the IETF test key in CI | Partial |
 
 Each future finding must include a source URL or sample hash, retrieval date,
 revision, provenance, and confidence. Store no invented Apple version number,
 segment name, or OID as a supported profile.
 
-## Implications for an offline verifier
+## Limits of an offline result
 
-- **Revocation could be checked offline.** The GUID is derived from the image
-  hash, so a verifier can compute it locally. Offline revocation still needs an
-  authenticated, published list, which does not exist.
-- **The negative uses standard primitives.** ECDSA P-256 and RFC 3161 tokens are
-  public standards, but verifying them needs Apple's CA certificates and the DNG
-  layout, neither of which is published.
-- **Apple's privacy design limits what a verifier should expose.** A developed
-  reference image carries Apple's signature, not a device credential. An
-  undeveloped negative carries device-unique certificates, so two negatives can
-  be linked to one device without Apple's help.
+- **Revocation.** No list is published, so a revoked image still verifies
+  offline. Reports always say `revocation: unavailable`; `openari.strict/1`
+  refuses to verify for this reason.
+- **What is signed.** The signature covers the embedded reference JPEG only.
+  Editing the outer photo does not change the result, which is why Photos shows
+  both for comparison.
+- **Trust anchor.** The root comes from Apple's iOS trust bundle by way of PPS
+  Lab, not from an Apple publication. Its fingerprint is pinned and its
+  self-signature is checked.
+- **Privacy.** A developed reference image carries Apple's service signature,
+  not a device credential. An undeveloped negative carries device-unique
+  certificates.
 
 ## Unconfirmed claims
 
@@ -130,23 +171,20 @@ segment name, or OID as a supported profile.
 | --- | --- | --- |
 | Apple plans to publish documentation "next year" (written in 2026) so Windows, Android, and browsers can verify reference images | [c2paviewer.com](https://c2paviewer.com/articles/apple-reference-image-vs-c2pa) | No Apple source found. The newsroom release mentions only viewing APIs |
 | Apple intends to support verification outside its ecosystem | [Tech Policy Press](https://www.techpolicy.press/will-apples-reference-image-feature-help-defend-against-ai-manipulation/), author briefed by Apple | Stated intention, no detail |
-| A reference JPEG holds a 5,011-byte signature and an Apple certificate chain; some apps strip it | [Medium teardown](https://medium.com/macoclock/i-took-apples-new-unfakeable-photo-apart-in-terminal-a-deep-dive-into-apple-reference-image-e8af2210423e) | Article not reviewed in full |
+| iOS rejects provenance developed more than five years ago | PPS Lab verifier notes | Not checked by OpenARI |
 
-No public parser, verifier, or sample corpus was found on GitHub as of
-2026-10-31. ExifTool 13.60 (2026-10-28) does not decode Reference Image data.
+As of 2026-12-22 the only other public verifier is PPS Lab's. ExifTool 13.70
+(2026-12-21) does not decode Reference Image data. No other public sample
+files were found.
 
 ## Compatibility matrix
 
-| Apple format | Detect | Inspect payload | Verify | Trust/revocation |
-| --- | --- | --- | --- | --- |
-| Unknown revision | No ARI detector yet | Structure listing only | No | No |
-| Future documented revision | Planned | Planned | Planned | Pending authoritative inputs |
-
-`openari structure` lists JPEG segments, TIFF/DNG directories, and ISOBMFF/HEIC
-boxes with offsets and digests. It does not identify which of them hold ARI data.
-`openari-crypto` verifies draft-13 composite signatures against IETF test
-vectors, and verifies RFC 3161 timestamp tokens signed with ECDSA P-256 against
-a caller-supplied certificate. None of these is connected to `verify`.
+| Apple format | Detect | Inspect payload | Verify | Trust | Revocation |
+| --- | --- | --- | --- | --- | --- |
+| 1.3, JPEG export (`apple-ari/jpeg-app3/spec-1.3`) | Yes | Yes | Yes | Pinned Apple Prove root | Unavailable |
+| 1.3, HEIC | No | Structure listing only | No | No | No |
+| DNG negative | No | Structure listing only | No | No | No |
+| Other versions | Version reported | No | Fails closed (`unsupported_evidence`) | No | No |
 
 Add actual revision identifiers only after their meaning is confirmed. Every
 entry must name fixtures, supported algorithms, and remaining limitations.

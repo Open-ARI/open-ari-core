@@ -2,6 +2,22 @@
 
 ## Unreleased
 
+- Verify Apple Reference Image JPEG exports offline (format 1.3, observed
+  profile): reassemble the embedded reference JPEG, recompute Apple's SHA-512
+  hash tree, verify the composite ML-DSA-87 + RSA-3072-PSS signature, and
+  validate the certificate chain to the pinned Apple Prove root at the signed
+  development time. Cross-checked against pps-lab/reference-image on a real
+  iPhone 18 Pro file.
+- Breaking: verification report schema 2 (`schemas/verification-report-v2.json`).
+  New decisions `verified` and `rejected`, reason codes, evidence summary,
+  capture interval, and limitations. Policy IDs `openari.offline/1` (default)
+  and `openari.strict/1` replace `openari.pre-spec/1`.
+- `openari verify` exits 0 verified, 1 rejected, 3 indeterminate; adds
+  `--trust-anchor` and `--strict`. New `openari reference` writes the signed
+  reference JPEG.
+- Revocation is never checked offline and is reported as `unavailable`. HEIC
+  and DNG files return `container_not_supported`.
+
 - Add `openari structure` and `openari_core::structure`: bounded listings of JPEG
   segments, TIFF/DNG directories, and ISOBMFF/HEIC boxes and items, with a
   separate report schema (`schemas/structure-report-v1.json`) and fuzz target.

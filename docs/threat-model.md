@@ -27,6 +27,9 @@ arbitrary pointer supplied by a hostile or buggy in-process caller.
 | Compromised build/dependency | Locked dependencies, SHA-pinned Actions, limited permissions, advisory checks and provenance |
 | Device linkage through negatives | Undeveloped DNG negatives carry device-unique certificates and may carry the serial number. Do not log or retain them; report only digests |
 | Identifying data in structure reports | `openari structure` previews short ASCII values such as Make and Model. Treat reports as sensitive; do not log them in upload paths |
+| Outer photo mistaken for the signed object | The signature covers the embedded reference JPEG only. Reports name it and give its SHA-256; applications must show or compare it, never label the outer photo verified |
+| Trust anchor provenance | The Apple Prove root came from the iOS 27.1 trust bundle via PPS Lab, not an Apple publication. Pin the fingerprint, check its self-signature, allow replacement, and record the anchor used |
+| Revoked image accepted offline | No revocation source exists. Reports say `unavailable`; `openari.strict/1` refuses to verify |
 | Substituted capture bounds | Apple substitutes 2026-03-31 or development time for failed timestamps. Report the bound's provenance; never present a substitute as a verified token |
 
 `Result` is not a proof that a parser cannot panic. Panics, hangs, excessive

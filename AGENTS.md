@@ -1,8 +1,8 @@
 # Contributor instructions
 
 - Read README.md and the relevant design documents before editing.
-- No Apple ARI revision is supported until authoritative profiles and conformance evidence exist.
-- Never make scaffold verification return verified or treat missing evidence as success.
+- Support an Apple ARI revision only with conformance evidence: real files, and agreement with an independent implementation or an Apple specification. Label reverse-engineered profiles as observed.
+- Unknown versions, layouts, and containers fail closed. Never treat missing evidence, including unchecked revocation, as success except where a named policy states it.
 - Keep Apple format, library, ABI, schema, policy, and trust-data versions separate.
 - Keep core verification deterministic and offline. Bound attacker-controlled work.
 - Use plain, factual writing. No em dashes or AI filler.
