@@ -2,6 +2,7 @@
 // Copyright 2026 ncdents, LLC.
 //! Checks against the draft-ietf-lamps-pq-composite-sigs-13 test vector.
 
+use getrandom::SysRng;
 use openari_crypto::{
     Error,
     mldsa87_rsa3072_pss_sha512::{
@@ -9,9 +10,8 @@ use openari_crypto::{
         message_representative, prehash,
     },
 };
-use rand_core::OsRng;
 use rsa::{
-    Pss, RsaPrivateKey, RsaPublicKey,
+    PrivateKey, Pss,
     pkcs1::{DecodeRsaPrivateKey, EncodeRsaPublicKey},
 };
 use sha2::{Digest, Sha256};
@@ -119,14 +119,9 @@ fn malformed_public_keys_are_rejected() {
         Error::RsaPublicKeyEncoding
     );
 
-    let small = RsaPrivateKey::new(&mut OsRng, 2048).unwrap();
+    let small = PrivateKey::new(&mut SysRng, 2048).unwrap();
     let mut wrong_size = v.public_key[..MLDSA_PUBLIC_KEY_BYTES].to_vec();
-    wrong_size.extend_from_slice(
-        RsaPublicKey::from(&small)
-            .to_pkcs1_der()
-            .unwrap()
-            .as_bytes(),
-    );
+    wrong_size.extend_from_slice(small.to_public_key().to_pkcs1_der().unwrap().as_bytes());
     assert_eq!(
         VerifyingKey::from_bytes(&wrong_size).unwrap_err(),
         Error::RsaModulusBits(2048)
@@ -140,7 +135,7 @@ fn round_trip_with_context() {
     let v = vector();
     let seed = ml_dsa::Seed::try_from(&v.secret_key[..32]).unwrap();
     let mldsa = ml_dsa::SigningKey::<ml_dsa::MlDsa87>::from_seed(&seed);
-    let rsa = RsaPrivateKey::from_pkcs1_der(&v.secret_key[32..]).unwrap();
+    let rsa = PrivateKey::from_pkcs1_der(&v.secret_key[32..]).unwrap();
     let key = VerifyingKey::from_bytes(&v.public_key).unwrap();
 
     let context = b"openari-test-context";
@@ -153,8 +148,8 @@ fn round_trip_with_context() {
         .to_vec();
     signature.extend(
         rsa.sign_with_rng(
-            &mut OsRng,
-            Pss::new_with_salt::<Sha256>(32),
+            &mut SysRng,
+            Pss::<Sha256>::new_with_salt(32),
             &Sha256::digest(&representative),
         )
         .unwrap(),
@@ -166,8 +161,8 @@ fn round_trip_with_context() {
     let mut wrong_salt = signature[..MLDSA_SIGNATURE_BYTES].to_vec();
     wrong_salt.extend(
         rsa.sign_with_rng(
-            &mut OsRng,
-            Pss::new_with_salt::<Sha256>(20),
+            &mut SysRng,
+            Pss::<Sha256>::new_with_salt(20),
             &Sha256::digest(&representative),
         )
         .unwrap(),

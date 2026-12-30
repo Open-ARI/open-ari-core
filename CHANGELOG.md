@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Update `rsa` to 0.10.0 and `sha2` to 0.11. This resolves RUSTSEC-2023-0071, so
+  the audit exception is removed. OpenARI only verifies with public keys and was
+  not exposed to that advisory.
 - Add tests that forged certificate chains copying the Apple root's name are
   refused. This is the flaw fixed in pps-lab/reference-image 0.3.1. OpenARI was
   not affected, because it takes the root only from the configured trust anchors.

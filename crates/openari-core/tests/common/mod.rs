@@ -9,10 +9,10 @@ use der::{
     Decode, Encode, Sequence,
     asn1::{BitString, ObjectIdentifier, OctetString, UtcTime},
 };
+use getrandom::SysRng;
 use openari_core::Verifier;
 use openari_crypto::mldsa87_rsa3072_pss_sha512::{LABEL, message_representative, prehash};
-use rand_core::OsRng;
-use rsa::{Pss, RsaPrivateKey, pkcs1::DecodeRsaPrivateKey};
+use rsa::{PrivateKey, Pss, pkcs1::DecodeRsaPrivateKey};
 use sha2::{Digest, Sha256, Sha512};
 use std::{
     collections::HashMap,
@@ -50,7 +50,7 @@ pub fn uuid(text: &str) -> Vec<u8> {
 pub struct Key {
     pub public: Vec<u8>,
     mldsa: ml_dsa::SigningKey<ml_dsa::MlDsa87>,
-    rsa: RsaPrivateKey,
+    rsa: PrivateKey,
 }
 
 pub fn key() -> Key {
@@ -63,7 +63,7 @@ pub fn key() -> Key {
     Key {
         public: hex(json["pk"].as_str().unwrap()),
         mldsa: ml_dsa::SigningKey::from_seed(&seed),
-        rsa: RsaPrivateKey::from_pkcs1_der(&sk[32..]).unwrap(),
+        rsa: PrivateKey::from_pkcs1_der(&sk[32..]).unwrap(),
     }
 }
 
@@ -80,8 +80,8 @@ impl Key {
         sig.extend(
             self.rsa
                 .sign_with_rng(
-                    &mut OsRng,
-                    Pss::new_with_salt::<Sha256>(32),
+                    &mut SysRng,
+                    Pss::<Sha256>::new_with_salt(32),
                     &Sha256::digest(&representative),
                 )
                 .unwrap(),
