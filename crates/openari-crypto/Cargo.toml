@@ -24,7 +24,7 @@ x509-tsp = { workspace = true }
 serde_json.workspace = true
 ml-dsa = { workspace = true, features = ["alloc"] }
 rsa = { workspace = true, features = ["std"] }
-rand_core = { version = "0.6", features = ["getrandom"] }
+getrandom.workspace = true
 
 [lints]
 workspace = true

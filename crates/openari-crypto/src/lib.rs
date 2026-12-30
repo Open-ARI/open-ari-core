@@ -11,10 +11,9 @@
 //! scheme "MLDSA87-RSA-3072-PSS-SHA512", and Apple's Private Cloud Compute
 //! source release of 2026-10-23 lists the signing algorithm
 //! `MLDSA87_RSA3072_PSS_SHA512_DR13`. OpenARI reads "DR13" as draft revision
-//! 13, but Apple has not documented that. The message bytes Apple signs, the
-//! application context, trust anchors, and revocation are all unknown, so
-//! `openari-core` does not call this crate and never reports an image as
-//! verified.
+//! 13, but Apple has not documented that. `openari-core` holds the observed
+//! Reference Image profile: the bytes that are signed, the empty application
+//! context, the certificate chain, and the trust anchor.
 //!
 //! The [`rfc3161`] module verifies RFC 3161 timestamp tokens signed with
 //! ECDSA P-256 against a caller-supplied certificate.
@@ -26,7 +25,7 @@
 pub mod rfc3161;
 
 use ml_dsa::{EncodedSignature, EncodedVerifyingKey, MlDsa87};
-use rsa::{BigUint, Pss, RsaPublicKey, pkcs1::DecodeRsaPublicKey, traits::PublicKeyParts};
+use rsa::{BoxedUint, Pss, PublicKey, pkcs1::DecodeRsaPublicKey, traits::PublicKeyParts};
 use sha2::{Digest, Sha256, Sha512};
 use std::fmt;
 
@@ -92,14 +91,14 @@ pub mod mldsa87_rsa3072_pss_sha512 {
     #[derive(Clone)]
     pub struct VerifyingKey {
         mldsa: ml_dsa::VerifyingKey<MlDsa87>,
-        rsa: RsaPublicKey,
+        rsa: PublicKey,
     }
 
     impl fmt::Debug for VerifyingKey {
         fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
             f.debug_struct("VerifyingKey")
                 .field("algorithm", &OID)
-                .field("rsa_modulus_bits", &self.rsa.n().bits())
+                .field("rsa_modulus_bits", &self.rsa.n().bit_width())
                 .finish_non_exhaustive()
         }
     }
@@ -119,12 +118,12 @@ pub mod mldsa87_rsa3072_pss_sha512 {
                 .map_err(|_| Error::PublicKeyLength(bytes.len()))?;
             let mldsa = ml_dsa::VerifyingKey::<MlDsa87>::decode(&encoded);
             let rsa =
-                RsaPublicKey::from_pkcs1_der(rsa_der).map_err(|_| Error::RsaPublicKeyEncoding)?;
-            let bits = rsa.n().bits();
+                PublicKey::from_pkcs1_der(rsa_der).map_err(|_| Error::RsaPublicKeyEncoding)?;
+            let bits = rsa.n().bit_width() as usize;
             if bits != RSA_MODULUS_BITS {
                 return Err(Error::RsaModulusBits(bits));
             }
-            if *rsa.e() != BigUint::from(65_537u32) {
+            if *rsa.e() != BoxedUint::from(65_537u32) {
                 return Err(Error::RsaExponent);
             }
             Ok(Self { mldsa, rsa })
@@ -169,7 +168,7 @@ pub mod mldsa87_rsa3072_pss_sha512 {
             let digest = Sha256::digest(&representative);
             self.rsa
                 .verify(
-                    Pss::new_with_salt::<Sha256>(RSA_PSS_SALT_BYTES),
+                    Pss::<Sha256>::new_with_salt(RSA_PSS_SALT_BYTES),
                     &digest,
                     rsa_signature,
                 )

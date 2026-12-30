@@ -10,9 +10,9 @@ major or minor upgrade of a cryptographic dependency.
 | `serde`, `serde_json` | core, CLI, FFI | Report serialization | MIT OR Apache-2.0 |
 | `openari-crypto`, `der`, `x509-cert` | core | Signature checks and certificate decoding for Reference Image verification | Apache-2.0 (project); Apache-2.0 OR MIT |
 | `clap` | CLI | Argument parsing | MIT OR Apache-2.0 |
-| `sha2` 0.10 | core, crypto | SHA-256 digests in structure reports; SHA-256 and SHA-512 in composite verification | MIT OR Apache-2.0 |
+| `sha2` 0.11 | core, crypto | SHA-256 digests in structure reports; SHA-256 and SHA-512 in composite verification | MIT OR Apache-2.0 |
 | `ml-dsa` 0.1.1 | crypto | ML-DSA-87 verification (FIPS 204) | Apache-2.0 OR MIT |
-| `rsa` 0.9.10 | crypto | RSASSA-PSS verification (RFC 8017) | MIT OR Apache-2.0 |
+| `rsa` 0.10.0 | crypto | RSASSA-PSS verification (RFC 8017) | MIT OR Apache-2.0 |
 | `p256` 0.14.0 | crypto | ECDSA P-256 verification for RFC 3161 tokens | Apache-2.0 OR MIT |
 | `cms` 0.2.3, `der` 0.7.10, `x509-cert` 0.2.5, `x509-tsp` 0.1.0 | crypto | DER decoding of CMS SignedData, certificates, and TSTInfo | Apache-2.0 OR MIT |
 
@@ -31,13 +31,13 @@ verification with an explicit context string, which composite ML-DSA requires.
 No independent audit is known. Correctness for this project rests on the IETF
 draft-13 test vector and negative tests in `crates/openari-crypto/tests`.
 
-**rsa 0.9.10.** Latest stable release. Affected by RUSTSEC-2023-0071 (Marvin
-timing side channel), which concerns private-key operations. OpenARI performs
-only public-key PSS verification, so the advisory does not apply to library
-code. `.cargo/audit.toml` records a scoped exception, and the test
+**rsa 0.10.0.** Stable release of 2026-11-08, reviewed 2026-12-30. It replaces the big-integer
+library with constant-time `crypto-bigint`, which resolves RUSTSEC-2023-0071
+(Marvin timing side channel) and removes the exception held for 0.9.10. OpenARI
+performs only public-key PSS verification, and the test
 `tests/public_key_only.rs` fails if library code adds private-key use. The
-0.10 release candidates were not chosen: the advisory lists them as affected
-too, and a release candidate adds API churn without a security benefit here.
+salt length is always passed explicitly, so automatic salt detection is not
+used. `sha2` moved to 0.11 with it, because `rsa` 0.10 needs `digest` 0.11.
 
 **p256 0.14.0.** Chosen over 0.13.2, which depends on `crypto-bigint` 0.5.5
 and is affected by RUSTSEC-2026-0387 (timing variability in constant-time
