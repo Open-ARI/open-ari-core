@@ -5,6 +5,6 @@
   "description": "Runs pps-lab/reference-image against OpenARI's published conformance vectors.",
   "type": "module",
   "dependencies": {
-    "reference-image": "0.3.0"
+    "reference-image": "0.3.1"
   }
 }
