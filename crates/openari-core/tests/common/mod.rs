@@ -100,6 +100,17 @@ pub fn time(unix: u64) -> Time {
 
 /// A composite certificate. All three test certificates share the IETF key.
 pub fn cert(key: &Key, subject: &str, issuer: &str, ca: bool, not_after: u64) -> Vec<u8> {
+    cert_named(
+        key,
+        Name::from_str(subject).unwrap(),
+        Name::from_str(issuer).unwrap(),
+        ca,
+        not_after,
+    )
+}
+
+/// Like `cert`, with names taken as they are, so a forgery can copy a real one.
+pub fn cert_named(key: &Key, subject: Name, issuer: Name, ca: bool, not_after: u64) -> Vec<u8> {
     let alg = AlgorithmIdentifierOwned {
         oid: COMPOSITE,
         parameters: None,
@@ -112,12 +123,12 @@ pub fn cert(key: &Key, subject: &str, issuer: &str, ca: bool, not_after: u64) ->
         version: Version::V3,
         serial_number: SerialNumber::new(&[0x01]).unwrap(),
         signature: alg.clone(),
-        issuer: Name::from_str(issuer).unwrap(),
+        issuer,
         validity: Validity {
             not_before: time(1_773_000_000),
             not_after: time(not_after),
         },
-        subject: Name::from_str(subject).unwrap(),
+        subject,
         subject_public_key_info: SubjectPublicKeyInfoOwned {
             algorithm: alg.clone(),
             subject_public_key: BitString::from_bytes(&key.public).unwrap(),
@@ -214,6 +225,8 @@ pub struct Options {
     pub heic_duplicate_item: bool,
     /// HEIC: link the provenance item to the primary image with cdsc.
     pub heic_link_primary: bool,
+    /// Embed these certificates instead of the test signer and issuing CA.
+    pub embedded_certificates: Option<Vec<Vec<u8>>>,
 }
 
 impl Default for Options {
@@ -230,6 +243,7 @@ impl Default for Options {
             heic_construction_method: 0,
             heic_duplicate_item: false,
             heic_link_primary: true,
+            embedded_certificates: None,
         }
     }
 }
@@ -284,6 +298,11 @@ pub fn build(opts: &Options) -> Built {
     let key = key();
     let (root, issuing, signer) = chain(&key, opts.signer_not_after);
 
+    let embedded = opts
+        .embedded_certificates
+        .clone()
+        .unwrap_or_else(|| vec![signer, issuing]);
+
     let mut header = vec![0, 0, 0, 0];
     header.extend_from_slice(&opts.spec_version.0.to_be_bytes());
     header.extend_from_slice(&opts.spec_version.1.to_be_bytes());
@@ -315,7 +334,7 @@ pub fn build(opts: &Options) -> Built {
     let bundle = SignatureParameters {
         version: StructureVersion { major: 1, minor: 0 },
         algorithm: AlgorithmId { oid: COMPOSITE },
-        certificates: [&signer, &issuing]
+        certificates: embedded
             .iter()
             .map(|c| der::Any::from_der(c).unwrap())
             .collect(),
