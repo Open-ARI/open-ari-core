@@ -2,7 +2,10 @@
 
 ## Unreleased
 
-- Add a Differential workflow that runs pps-lab/reference-image 0.3.0, pinned
+- Add tests that forged certificate chains copying the Apple root's name are
+  refused. This is the flaw fixed in pps-lab/reference-image 0.3.1. OpenARI was
+  not affected, because it takes the root only from the configured trust anchors.
+- Add a Differential workflow that runs pps-lab/reference-image 0.3.1, pinned
   with integrity hashes, on the published vectors and fails on any
   disagreement in verdict or combined hash.
 - Verify HEIC Reference Images: find the `uri ` provenance item through `iinf`,
